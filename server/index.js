@@ -1,34 +1,42 @@
+require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
+const cors = require('cors');
+
 const app = express();
 const port = process.env.PORT || 5000;
 
-mongoose.connect('mongodb://localhost/construction-co', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
-  .then(() => console.log('Connected to MongoDB...'))
-  .catch(err => console.error('Could not connect to MongoDB...', err));
-
+// Middleware
+app.use(cors());
 app.use(express.json());
 
-const constructionSitesRouter = require('./routes/constructionSites');
-app.use('/api/construction-sites', constructionSitesRouter);
+// Database connection
+if (process.env.NODE_ENV !== 'test') {
+  const dbURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/construction-accounting';
+  mongoose.connect(dbURI, { useNewUrlParser: true, useUnifiedTopology: true });
+  const db = mongoose.connection;
+  db.on('error', (error) => console.error(error));
+  db.once('open', () => console.log('Connected to Database'));
+}
 
-const vendorsRouter = require('./routes/vendors');
-app.use('/api/vendors', vendorsRouter);
+// Routes
+const clientsRouter = require('./routes/clients');
+const projectsRouter = require('./routes/projects');
+const invoicesRouter = require('./routes/invoices');
+const expensesRouter = require('./routes/expenses');
+const reportingRouter = require('./routes/reporting');
+const authRouter = require('./routes/auth');
 
-const materialsRouter = require('./routes/materials');
-app.use('/api/materials', materialsRouter);
+app.use('/api/clients', clientsRouter);
+app.use('/api/projects', projectsRouter);
+app.use('/api/invoices', invoicesRouter);
+app.use('/api/expenses', expensesRouter);
+app.use('/api/reporting', reportingRouter);
+app.use('/api/auth', authRouter);
 
-const addonsRouter = require('./routes/addons');
-app.use('/api/addons', addonsRouter);
-
-const profitAndLossRouter = require('./routes/profitAndLoss');
-app.use('/api/profit-and-loss', profitAndLossRouter);
-
-app.get('/api/hello', (req, res) => {
-  res.send({ express: 'Hello From Express' });
+// Start server
+const server = app.listen(port, () => {
+  console.log(`Server is running on port: ${port}`);
 });
 
-app.listen(port, () => console.log(`Listening on port ${port}`));
+module.exports = server;
